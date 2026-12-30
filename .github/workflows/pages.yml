@@ -1,0 +1,53 @@
+# main에 올라온 글(original/, posts/)을 Jekyll 블로그로 만들어 GitHub Pages에 배포한다.
+# 저장소 Settings > Pages > Build and deployment > Source 를 "GitHub Actions"로 한 번 바꿔야 동작한다.
+name: Deploy blog to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      JEKYLL_ENV: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # 글을 처음 올린 날짜를 git 기록에서 읽는다
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+          working-directory: blog
+      - name: Make posts from original/ and posts/
+        run: python3 tools/make_posts.py
+      - name: Build with Jekyll
+        working-directory: blog
+        run: bundle exec jekyll build -d ../_site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

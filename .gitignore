@@ -1,0 +1,13 @@
+# tools/make_posts.py 가 만드는 파일
+blog/_posts/
+blog/assets/posts/
+
+# Jekyll
+_site/
+blog/.jekyll-cache/
+blog/.jekyll-metadata
+blog/.bundle/
+blog/vendor/
+
+.DS_Store
+__pycache__/

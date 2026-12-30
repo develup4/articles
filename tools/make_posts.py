@@ -70,6 +70,8 @@ def rewrite(body, category):
             return url
         rel = urllib.parse.unquote(url)
         return f'{BASEURL}/assets/posts/{category}/' + urllib.parse.quote(rel)
+    # Notion에서 내보낸 그림의 설명은 모두 'Untitled'라서 화면 읽기 프로그램이 의미 없는 말을 읽는다. 비워 둔다
+    body = re.sub(r'!\[Untitled\d*\]\(', '![](', body)
     body = LINK.sub(lambda m: m.group(1) + fix(m.group(2)) + m.group(3), body)
     body = IMG.sub(lambda m: m.group(1) + fix(m.group(2)) + m.group(3), body)
     return body
@@ -107,7 +109,7 @@ def main():
             body = f.read().replace('\r\n', '\n')
         heading = next((plain(m.group(1)) for m in re.finditer(r'(?m)^#\s+(.+)$', body)), '')  # 맨 위 제목(H1)이 있으면 부제목으로
         generic = {'개요', '소개', '서론', '목차', '들어가며', 'intro', 'introduction', 'overview'}
-        subtitle = heading if heading and heading != title and heading.lower() not in generic and len(heading) <= 60 else ''
+        subtitle = heading if heading and heading.lower() not in generic and heading.lower() not in title.lower() and len(heading) <= 60 else ''  # 제목에 이미 들어 있는 말은 빼고
         date = added_at(path) + datetime.timedelta(minutes=i)
         para = next((p for p in re.split(r'\n\s*\n', body) if p.strip() and not re.match(r'\s*(#|```|!\[|<|\||-{3})', p)), '')
         excerpt = re.sub(r'\s+', ' ', re.sub(r'!?\[([^\]]*)\]\([^)]*\)|[*`_#]|^\s*>\s?', r'\1', para, flags=re.M)).strip()[:160]

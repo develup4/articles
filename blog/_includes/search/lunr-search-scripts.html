@@ -1,10 +1,24 @@
-{% assign lang = site.locale | slice: 0,2 | default: "en" %}
-{% case lang %}
-{% when "gr" %}
-  {% assign lang = "gr" %}
-{% else %}
-  {% assign lang = "en" %}
-{% endcase %}
-<script src="{{ '/assets/js/lunr/lunr.min.js' | relative_url }}"></script>
-<script src="{{ '/assets/js/lunr/lunr-store.js' | relative_url }}"></script>
-<script src="{{ '/assets/js/lunr/lunr-' | append: lang | append: '.js' | relative_url }}"></script>
+{% comment %}
+  검색 데이터에는 모든 글의 본문이 들어 있어 크다. 글을 읽으러 온 사람은 받지 않도록, 돋보기를 처음 누를 때 불러온다.
+{% endcomment %}
+<script>
+  (function () {
+    var files = ["lunr.min.js", "lunr-store.js", "lunr-en.js"], base = "{{ '/assets/js/lunr/' | relative_url }}", state = "";
+    function load(i) {
+      if (i === files.length) { $(function () { $("#results").empty(); if ($("#search").val()) $("#search").trigger("keyup"); }); return; }
+      var s = document.createElement("script");
+      s.src = base + files[i];
+      s.onload = function () { load(i + 1); };
+      s.onerror = function () { state = ""; $("#results").text("검색을 불러오지 못했습니다. 돋보기를 다시 눌러 주세요."); };
+      document.body.appendChild(s);
+    }
+    function start() {
+      if (state) return;
+      state = "loading";
+      $("#results").text("검색을 준비하고 있습니다.");
+      load(0);
+    }
+    $(".search__toggle").on("click", start);
+    $("#search").on("focus", start);
+  })();
+</script>

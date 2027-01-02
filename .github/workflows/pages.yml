@@ -33,11 +33,16 @@ jobs:
           ruby-version: '3.3'
           bundler-cache: true
           working-directory: blog
+      - name: Test
+        run: python3 -m unittest discover -s tools -v
       - name: Make posts from original/ and posts/
         run: python3 tools/make_posts.py
       - name: Build with Jekyll
         working-directory: blog
         run: bundle exec jekyll build -d ../_site
+      - name: Check built pages
+        run: python3 tools/check_site.py _site
+        continue-on-error: ${{ github.event_name == 'push' }}   # 링크 하나 때문에 새 글 배포가 막히지는 않게
       - uses: actions/configure-pages@v5
         if: github.event_name != 'pull_request'
       - uses: actions/upload-pages-artifact@v3

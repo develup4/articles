@@ -13,6 +13,7 @@ import re
 import shutil
 import struct
 import subprocess
+import unicodedata
 import urllib.parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -35,6 +36,7 @@ CATEGORY_NAMES = {
 LINK = re.compile(r'(!?\[[^\]]*\]\()([^)\s]+)(\))')
 IMG = re.compile(r'(<img[^>]*\ssrc=")([^"]+)(")', re.I)
 CODE = re.compile(r'(^[ \t]*(?:```|~~~).*?^[ \t]*(?:```|~~~)[ \t]*$|`[^`\n]+`)', re.M | re.S)
+PAGES = {}  # 글 제목 -> 블로그 주소
 ASIDE = re.compile(r'^([ \t]*)<aside>[ \t]*\n(.*?)</aside>', re.M | re.S)
 
 
@@ -106,11 +108,19 @@ def rewrite(body, category, folder=None):
     return ''.join(x if i % 2 else prose(x, category, folder) for i, x in enumerate(CODE.split(body)))
 
 
+def other_post(name):
+    """Notion에서 다른 글로 건 링크(제목 + 긴 id + .md)를 그 글의 블로그 주소로 바꾼다. 없는 글이면 None"""
+    title = re.sub(r'\s+[0-9a-f]{32}$', '', unicodedata.normalize('NFC', os.path.basename(name)[:-3]))
+    return PAGES.get(title)
+
+
 def prose(body, category, folder):
     def fix(url):
         if re.match(r'^([a-z]+:|#|/)', url, re.I):
             return url
         rel = urllib.parse.unquote(url)
+        if rel.endswith('.md') and other_post(rel):
+            return other_post(rel)
         return f'{BASEURL}/assets/posts/{category}/' + urllib.parse.quote(rel)
     # Notion에서 내보낸 그림의 설명은 모두 'Untitled'라서 화면 읽기 프로그램이 의미 없는 말을 읽는다. 비워 둔다
     body = re.sub(r'!\[Untitled\d*\]\(', '![](', body)
@@ -149,6 +159,10 @@ def main():
                         dst = os.path.join(OUT_ASSETS, category, rel)
                         os.makedirs(os.path.dirname(dst), exist_ok=True)
                         shutil.copy2(path, dst)
+
+    for category, path in posts:
+        title = unicodedata.normalize('NFC', os.path.splitext(os.path.basename(path))[0])
+        PAGES.setdefault(title, f'{BASEURL}/{category}/' + urllib.parse.quote(slugify(title)) + '/')
 
     used = set()
     # 같은 날 올린 글은 분류, 제목 순서대로 보이도록 1분씩 차이를 둔다

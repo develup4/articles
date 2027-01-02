@@ -3,7 +3,7 @@ import struct
 import tempfile
 import unittest
 
-from make_posts import image_size, rewrite, slugify
+from make_posts import PAGES, image_size, rewrite, slugify
 
 
 class Rewrite(unittest.TestCase):
@@ -25,6 +25,10 @@ class Rewrite(unittest.TestCase):
         self.assertEqual(rewrite('![Untitled](HTTP/Untitled%201.png)', 'backend'),
                          '![](/articles/assets/posts/backend/HTTP/Untitled%201.png){: loading="lazy"}')
         self.assertEqual(rewrite('[글](https://a.b/c) [위](#top)', 'backend'), '[글](https://a.b/c) [위](#top)')
+
+    def test_link_to_another_post(self):
+        PAGES['빈 글'] = '/articles/backend/x/'
+        self.assertEqual(rewrite('[빈](%EB%B9%88%20%EA%B8%80%200123456789abcdef0123456789abcdef.md)', 'backend'), '[빈](/articles/backend/x/)')
 
     def test_image_size(self):
         with tempfile.TemporaryDirectory() as d:

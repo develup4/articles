@@ -21,11 +21,14 @@ articles/
 ├── posts/           앞으로 쓰는 새 글 (posts/<분류>/<제목>.md)
 ├── blog/            블로그 디자인 (Jekyll, Minimal Mistakes 기반)
 ├── tools/
-│   └── make_posts.py    original/ 과 posts/ 의 글을 블로그 글로 바꾸는 스크립트
+│   ├── make_posts.py    original/ 과 posts/ 의 글을 블로그 글로 바꾸는 스크립트
+│   └── check_site.py    만든 블로그에 깨진 그림, 링크, 상자가 없는지 확인하는 스크립트
 └── .github/workflows/   블로그 배포(pages.yml), 원본 보호(protect-original.yml)
 ```
 
 블로그 디자인은 예전에 Bear 앱 글을 올리던 블로그([bear_to_github_blog_template](https://github.com/develup4/bear_to_github_blog_template))를 그대로 가져왔습니다. 제목 아래 부제목이 붙는 Minimal Mistakes 테마이고, 분류와 태그 페이지, 글 검색, 목차를 지원합니다. 글 파일에는 날짜나 머리말이 없어서, 블로그로 만들 때 파일 이름을 제목, 폴더를 분류로 쓰고 날짜는 git에 처음 올린 날을 씁니다. 글 안에 `# 제목`(H1)이 있으면 부제목으로 보여줍니다.
+
+Notion에서 내보낸 `<aside>` 상자, 그림, 코드 예시는 `make_posts.py`가 블로그에서 제대로 보이도록 바꿉니다. 원본 글은 바뀌지 않습니다. 검색 데이터는 돋보기를 누를 때만 받습니다.
 
 ## 내 컴퓨터에서 보기
 Ruby 3.x와 Python 3가 필요합니다.
@@ -36,6 +39,8 @@ cd blog
 bundle install
 bundle exec jekyll serve
 ```
+
+바꾸는 규칙의 테스트는 `python3 -m unittest discover -s tools`로 돌립니다. 배포할 때와 PR을 올릴 때도 자동으로 돕니다.
 
 http://localhost:4000/articles/ 에서 볼 수 있습니다.
 

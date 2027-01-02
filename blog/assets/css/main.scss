@@ -6,3 +6,51 @@
 
 @import "minimal-mistakes/skins/{{ site.minimal_mistakes_skin | default: 'default' }}"; // skin
 @import "minimal-mistakes"; // main partials
+
+// 이 블로그에서 고친 것
+.page__content {
+  // 긴 주소나 코드 이름 때문에 폰에서 화면이 옆으로 밀리지 않게
+  overflow-wrap: anywhere;
+
+  img {
+    height: auto;
+  }
+
+  // Notion의 콜아웃 상자
+  aside:not(.sidebar__right) {
+    margin: 0 0 1.3em;
+    padding: 1em 1.25em;
+    background: #f6f7f9;
+    border-radius: 6px;
+
+    > :last-child {
+      margin-bottom: 0;
+    }
+  }
+}
+
+.toc summary {
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  .nav__title {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    min-height: 44px;
+
+    &::after {
+      content: "펼치기";
+      margin-left: auto;
+      font-weight: 400;
+    }
+  }
+
+  @at-root .toc details[open] summary .nav__title::after {
+    content: "접기";
+  }
+}

@@ -46,17 +46,23 @@ include breadcrumbs.html %} {% endunless %} {% endif %}
       <section class="page__content" itemprop="text">
         {% if page.toc %}
         <aside class="sidebar__right {% if page.toc_sticky %}sticky{% endif %}">
-          <nav class="toc">
-            <header>
-              <h4 class="nav__title">
+          <nav class="toc" aria-label="목차">
+            <details id="toc">
+            <summary>
+              <span class="nav__title">
                 <i class="fas fa-{{ page.toc_icon | default: 'file-alt' }}"></i>
                 {{ page.toc_label | default:
                 site.data.ui-text[site.locale].toc_label | default: "On this
                 page" }}
-              </h4>
-            </header>
+              </span>
+            </summary>
             {% include toc.html sanitize=true html=content h_min=1 h_max=6
             class="toc__menu" skip_no_ids=true %}
+            </details>
+            <script>
+              // 폰에서는 접어 두고 본문부터 보여준다. 넓은 화면에서는 옆에 펼쳐 둔다
+              document.getElementById("toc").open = matchMedia("(min-width: 1024px)").matches;
+            </script>
           </nav>
         </aside>
         {% endif %} {{ content }} {% if page.link %}

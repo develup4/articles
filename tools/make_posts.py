@@ -11,6 +11,7 @@ import datetime
 import os
 import re
 import shutil
+import struct
 import subprocess
 import urllib.parse
 
@@ -33,6 +34,8 @@ CATEGORY_NAMES = {
 
 LINK = re.compile(r'(!?\[[^\]]*\]\()([^)\s]+)(\))')
 IMG = re.compile(r'(<img[^>]*\ssrc=")([^"]+)(")', re.I)
+CODE = re.compile(r'(^[ \t]*(?:```|~~~).*?^[ \t]*(?:```|~~~)[ \t]*$|`[^`\n]+`)', re.M | re.S)
+ASIDE = re.compile(r'^([ \t]*)<aside>[ \t]*\n(.*?)</aside>', re.M | re.S)
 
 
 def added_at(path):
@@ -64,7 +67,46 @@ def yaml_str(text):
     return '"' + text.replace('\\', '\\\\').replace('"', '\\"') + '"'
 
 
-def rewrite(body, category):
+def image_size(path):
+    """그림의 (너비, 높이). 미리 알려 두면 그림을 나중에 불러와도 글이 밀리지 않는다. 모르면 None"""
+    try:
+        with open(path, 'rb') as f:
+            head = f.read(24)
+            if head[:8] == b'\x89PNG\r\n\x1a\n':
+                return struct.unpack('>II', head[16:24])
+            if head[:2] != b'\xff\xd8':
+                return None
+            f.seek(2)
+            while True:
+                mark = f.read(4)
+                if len(mark) < 4 or mark[0] != 0xff:
+                    return None
+                if 0xc0 <= mark[1] <= 0xcf and mark[1] not in (0xc4, 0xc8, 0xcc):
+                    h, w = struct.unpack('>xHH', f.read(5))
+                    return w, h
+                f.seek(struct.unpack('>H', mark[2:])[0] - 2, 1)
+    except OSError:
+        return None
+
+
+def callout(m):
+    """Notion의 <aside> 상자. 그냥 두면 안쪽의 목록, 굵은 글씨, 줄바꿈이 풀려 한 덩어리로 나온다"""
+    indent, lines = m.group(1), m.group(2).strip('\n').split('\n')
+    lines = [x[len(indent):] if x.startswith(indent) else x.lstrip() for x in lines]
+    out = []
+    for line, after in zip(lines, lines[1:] + ['']):
+        item = re.compile(r'\s*([-*+]|\d+\.)\s')
+        out.append(line.rstrip() + '  ' if line.strip() and after.strip() and not item.match(line) and not item.match(after) else line.rstrip())
+    return '\n'.join(indent + x if x else '' for x in ['<aside markdown="1">', *out, '</aside>'])
+
+
+def rewrite(body, category, folder=None):
+    """글 안의 상대 주소를 블로그 주소로 바꾸고 블로그에서 깨지는 표기를 고친다. 코드 예시는 건드리지 않는다"""
+    body = ASIDE.sub(callout, body)
+    return ''.join(x if i % 2 else prose(x, category, folder) for i, x in enumerate(CODE.split(body)))
+
+
+def prose(body, category, folder):
     def fix(url):
         if re.match(r'^([a-z]+:|#|/)', url, re.I):
             return url
@@ -72,7 +114,14 @@ def rewrite(body, category):
         return f'{BASEURL}/assets/posts/{category}/' + urllib.parse.quote(rel)
     # Notion에서 내보낸 그림의 설명은 모두 'Untitled'라서 화면 읽기 프로그램이 의미 없는 말을 읽는다. 비워 둔다
     body = re.sub(r'!\[Untitled\d*\]\(', '![](', body)
-    body = LINK.sub(lambda m: m.group(1) + fix(m.group(2)) + m.group(3), body)
+
+    def link(m):
+        out = m.group(1) + fix(m.group(2)) + m.group(3)
+        if not out.startswith('!'):
+            return out
+        size = image_size(os.path.join(folder, urllib.parse.unquote(m.group(2)))) if folder else None
+        return out + '{: ' + ('width="%d" height="%d" ' % size if size else '') + 'loading="lazy"}'
+    body = LINK.sub(link, body)
     body = IMG.sub(lambda m: m.group(1) + fix(m.group(2)) + m.group(3), body)
     return body
 
@@ -132,7 +181,7 @@ def main():
             '',
         ]
         text = '\n'.join(x for x in front if x is not None)
-        text += '{% raw %}\n' + rewrite(body, category).replace('{% endraw %}', '') + '\n{% endraw %}\n'
+        text += '{% raw %}\n' + rewrite(body, category, os.path.dirname(path)).replace('{% endraw %}', '') + '\n{% endraw %}\n'
         out = os.path.join(OUT_POSTS, f'{date:%Y-%m-%d}-{category}-{slug}.md')
         with open(out, 'w', encoding='utf-8') as f:
             f.write(text)

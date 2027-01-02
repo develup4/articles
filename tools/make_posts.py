@@ -91,7 +91,7 @@ def image_size(path):
 
 def callout(m):
     """Notion의 <aside> 상자. 그냥 두면 안쪽의 목록, 굵은 글씨, 줄바꿈이 풀려 한 덩어리로 나온다"""
-    indent, lines = m.group(1), m.group(2).strip('\n').split('\n')
+    indent, lines = m.group(1), re.sub(r'^(?:[ \t]*\n)+|\s+$', '', m.group(2)).split('\n')
     lines = [x[len(indent):] if x.startswith(indent) else x.lstrip() for x in lines]
     out = []
     for line, after in zip(lines, lines[1:] + ['']):
